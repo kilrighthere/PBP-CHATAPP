@@ -20,26 +20,10 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [initializing, setInitializing] = useState(true);
 
   useEffect(() => {
-    // Auto-login: cek apakah ada user tersimpan
-    const checkStoredUser = async () => {
-      const storedUser = await getStoredUser();
-      
-      if (storedUser) {
-        // Ada user tersimpan, coba login otomatis
-        const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-          if (firebaseUser) {
-            setUser(firebaseUser);
-          }
-          setLoading(false);
-        });
-        return unsubscribe;
-      } else {
-        setLoading(false);
-      }
-    };
-
+    // Listen to auth state changes
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         // Simpan user untuk auto-login next time
@@ -52,13 +36,13 @@ export default function App() {
       } else {
         setUser(null);
       }
+      
+      if (initializing) setInitializing(false);
       setLoading(false);
     });
 
-    checkStoredUser();
-
     return () => unsubscribe();
-  }, []);
+  }, [initializing]);
 
   if (loading) {
     return (

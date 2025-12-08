@@ -48,9 +48,11 @@ export default function RegisterScreen({ navigation }: Props) {
         displayName: username,
       });
 
-      Alert.alert('Sukses', 'Registrasi berhasil! Silakan login.', [
-        { text: 'OK', onPress: () => navigation.navigate('Login') }
-      ]);
+      // Logout setelah registrasi agar user harus login
+      await auth.signOut();
+
+      // Setelah signOut, auth state akan berubah dan otomatis ke Login screen
+      Alert.alert('Sukses', 'Registrasi berhasil! Silakan login.');
     } catch (error: any) {
       let errorMessage = 'Registrasi gagal!';
       
@@ -169,6 +171,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     fontSize: 16,
     backgroundColor: '#f9f9f9',
+    color: '#000',
   },
   button: {
     backgroundColor: '#007AFF',
