@@ -91,7 +91,9 @@ export default function ChatScreen({ route }: Props) {
     const result = await launchImageLibrary({
       mediaType: 'photo',
       quality: 0.5,
-      includeBase64: false,
+      includeBase64: true, // Enable base64
+      maxWidth: 800,
+      maxHeight: 800,
     });
 
     if (result.didCancel) return;
@@ -106,28 +108,29 @@ export default function ChatScreen({ route }: Props) {
     try {
       setUploading(true);
       
-      // Compress image
-      const resizedImage = await ImageResizer.createResizedImage(
-        asset.uri,
-        800,
-        800,
-        'JPEG',
-        70,
-        0
-      );
-
-      // Convert to base64
-      const response = await fetch(resizedImage.uri);
-      const blob = await response.blob();
-      const reader = new FileReader();
-      
-      reader.onloadend = () => {
-        const base64data = reader.result as string;
+      // Use base64 directly from picker
+      if (asset.base64) {
+        const base64data = `data:${asset.type || 'image/jpeg'};base64,${asset.base64}`;
         setSelectedImage(base64data);
-        setUploading(false);
-      };
+      } else {
+        // Fallback: compress with ImageResizer and get base64
+        const resizedImage = await ImageResizer.createResizedImage(
+          asset.uri,
+          800,
+          800,
+          'JPEG',
+          70,
+          0
+        );
+
+        // Read file as base64 using React Native's built-in method
+        const RNFS = require('react-native-fs');
+        const base64 = await RNFS.readFile(resizedImage.uri, 'base64');
+        const base64data = `data:image/jpeg;base64,${base64}`;
+        setSelectedImage(base64data);
+      }
       
-      reader.readAsDataURL(blob);
+      setUploading(false);
     } catch (error) {
       console.error('Error processing image:', error);
       Alert.alert('Error', 'Gagal memproses gambar');
